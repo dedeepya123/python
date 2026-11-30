@@ -1,4 +1,4 @@
-# 09 - Decorators: Functions Wrapping Functions
+# 10 - Decorators: Functions Wrapping Functions
 
 ## Prerequisite
 
