@@ -1,0 +1,795 @@
+# Appendix - Generator Clarifications and Mental Models
+
+## Common Question 1
+
+### Is a Generator Simply a Function That Uses yield?
+
+Almost.
+
+The precise definition is:
+
+```text
+A Generator Function is a function that
+contains at least one yield statement.
+```
+
+Example:
+
+```python
+def count():
+
+    yield 1
+
+    yield 2
+
+    yield 3
+```
+
+This is a:
+
+```text
+Generator Function
+```
+
+---
+
+# Generator Function vs Generator Object
+
+Many beginners confuse these.
+
+They are different.
+
+---
+
+## Generator Function
+
+```python
+def count():
+
+    yield 1
+
+    yield 2
+```
+
+This is just a:
+
+```text
+Function Object
+```
+
+---
+
+## Generator Object
+
+Created by:
+
+```python
+g = count()
+```
+
+Now:
+
+```text
+g
+```
+
+is a:
+
+```text
+Generator Object
+```
+
+not a function.
+
+---
+
+Mental Model:
+
+```text
+Generator Function
+
+↓
+
+Call Function
+
+↓
+
+Generator Object
+```
+
+---
+
+# Common Question 2
+
+### Is A Generator Internally An Iterator?
+
+Yes.
+
+This is the best mental model.
+
+```text
+Generator Object
+
+IS AN
+
+Iterator
+```
+
+Not:
+
+```text
+Generator creates an iterator
+```
+
+Rather:
+
+```text
+Generator Object itself
+implements the Iterator Protocol.
+```
+
+---
+
+# Why?
+
+Because generator objects provide:
+
+```python
+__iter__()
+
+__next__()
+```
+
+Therefore:
+
+```python
+g = count()
+
+next(g)
+```
+
+works.
+
+---
+
+Mental Model
+
+```text
+Generator Function
+
+↓
+
+Call
+
+↓
+
+Generator Object
+
+↓
+
+__next__()
+
+↓
+
+Yield Values
+```
+
+---
+
+# Generator And Iterator Relationship
+
+Iterator:
+
+```text
+Knows how to produce
+the next value.
+```
+
+Generator:
+
+```text
+A special type of iterator
+created automatically by Python.
+```
+
+---
+
+# Most Useful Mental Model
+
+```text
+Generator
+
+=
+
+Iterator
+
++
+
+Automatic State Management
+
++
+
+Much Less Boilerplate
+```
+
+---
+
+# Common Question 3
+
+### Why Are Generators More Memory Efficient?
+
+Suppose:
+
+```python
+nums = [1, 2, 3, 4, 5]
+```
+
+A list stores:
+
+```text
+All Values
+```
+
+in memory.
+
+---
+
+Mental Model
+
+```text
+List
+
+Memory
+
+1
+2
+3
+4
+5
+```
+
+Everything already exists.
+
+---
+
+# Larger Example
+
+```python
+nums = list(range(1_000_000))
+```
+
+Memory now contains:
+
+```text
+1 million values
+```
+
+at once.
+
+---
+
+# Generator Version
+
+```python
+def generate():
+
+    for i in range(1_000_000):
+
+        yield i
+```
+
+Question:
+
+```text
+Does Python store
+1 million values?
+```
+
+No.
+
+---
+
+# What Is Actually Stored?
+
+A generator stores only:
+
+```text
+Execution State
+```
+
+such as:
+
+```text
+Current Local Variables
+
+Current Instruction Position
+
+Frame State
+```
+
+---
+
+Example
+
+```python
+def count():
+
+    x = 1
+
+    yield x
+
+    x += 1
+
+    yield x
+```
+
+After first:
+
+```python
+next(g)
+```
+
+Generator remembers:
+
+```text
+x = 1
+
+Next Statement:
+    x += 1
+```
+
+---
+
+It does NOT store:
+
+```text
+All Future Values
+```
+
+and does NOT pre-compute:
+
+```text
+2
+3
+4
+...
+```
+
+---
+
+# Important Correction
+
+Do NOT think:
+
+```text
+Generators store generated values.
+```
+
+A more accurate model:
+
+```text
+Generators store execution state.
+```
+
+---
+
+# yield vs return
+
+This is the key distinction.
+
+---
+
+## return
+
+```python
+def fn():
+
+    return 10
+```
+
+Execution:
+
+```text
+Return Value
+
+Destroy Stack Frame
+
+Function Ends
+```
+
+---
+
+## yield
+
+```python
+def fn():
+
+    yield 10
+```
+
+Execution:
+
+```text
+Return Value
+
+Preserve Stack Frame
+
+Pause Execution
+```
+
+---
+
+# Generator As A Paused Function
+
+This is one of the best mental models.
+
+Normal Function:
+
+```text
+Call
+
+↓
+
+Create Frame
+
+↓
+
+Execute
+
+↓
+
+Return
+
+↓
+
+Destroy Frame
+```
+
+---
+
+Generator:
+
+```text
+Call
+
+↓
+
+Create Generator Object
+
+↓
+
+next()
+
+↓
+
+Execute
+
+↓
+
+yield
+
+↓
+
+Pause Frame
+
+↓
+
+next()
+
+↓
+
+Resume Same Frame
+```
+
+---
+
+# What Is Preserved Between Yields?
+
+Everything needed to resume execution.
+
+Examples:
+
+```text
+Local Variables
+
+Instruction Pointer
+
+Temporary State
+
+Loop Position
+```
+
+---
+
+Example
+
+```python
+def counter():
+
+    x = 0
+
+    while True:
+
+        x += 1
+
+        yield x
+```
+
+After:
+
+```python
+next(g)
+```
+
+Generator remembers:
+
+```text
+x = 1
+```
+
+After:
+
+```python
+next(g)
+```
+
+Generator continues with:
+
+```text
+x = 1
+```
+
+not
+
+```text
+x = 0
+```
+
+This is why execution resumes rather than restarts.
+
+---
+
+# Why Generators Exist
+
+Without generators:
+
+```python
+class Counter:
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        ...
+```
+
+Lots of iterator boilerplate.
+
+---
+
+With generators:
+
+```python
+def counter():
+
+    yield 1
+
+    yield 2
+
+    yield 3
+```
+
+Python automatically creates the iterator machinery.
+
+---
+
+# Mental Comparison
+
+## List
+
+```text
+Stores All Values
+```
+
+Example:
+
+```python
+nums = [1,2,3,4,5]
+```
+
+---
+
+## Iterator
+
+```text
+Tracks Current Position
+```
+
+Requires manual implementation.
+
+---
+
+## Generator
+
+```text
+Iterator Automatically Created
+By Python
+```
+
+Tracks:
+
+```text
+Current Position
+
+Execution State
+```
+
+and produces values on demand.
+
+---
+
+# Quick Summary
+
+## Generator Function
+
+```text
+Function containing yield.
+```
+
+Example:
+
+```python
+def count():
+
+    yield 1
+```
+
+---
+
+## Generator Object
+
+```text
+Object returned when a generator
+function is called.
+```
+
+Example:
+
+```python
+g = count()
+```
+
+---
+
+## Generator Object
+
+```text
+IS AN
+
+Iterator
+```
+
+because it implements:
+
+```python
+__iter__()
+
+__next__()
+```
+
+---
+
+## yield
+
+```text
+Returns a value.
+
+Pauses execution.
+
+Preserves stack frame.
+```
+
+---
+
+## return
+
+```text
+Returns a value.
+
+Destroys stack frame.
+
+Ends execution.
+```
+
+---
+
+# Golden Mental Models
+
+## Mental Model 1
+
+```text
+Generator Function
+
+↓
+
+Call
+
+↓
+
+Generator Object
+```
+
+---
+
+## Mental Model 2
+
+```text
+Generator Object
+
+IS AN
+
+Iterator
+```
+
+---
+
+## Mental Model 3
+
+```text
+yield
+
+=
+
+Pause And Remember State
+```
+
+---
+
+## Mental Model 4
+
+```text
+return
+
+=
+
+Finish And Destroy State
+```
+
+---
+
+## Mental Model 5
+
+```text
+Generators don't store values.
+
+Generators store execution state.
+```
+
+---
+
+## Mental Model 6
+
+```text
+Lists are memory efficient for access.
+
+Generators are memory efficient for generation.
+```
+
+---
+
+# Golden Rule
+
+```text
+A generator function contains yield.
+
+Calling it creates a generator object.
+
+The generator object is an iterator that
+preserves its execution state between calls
+to next().
+
+Generators are memory efficient because they
+store only execution state and produce values
+on demand instead of storing all values in
+memory at once.
+```
